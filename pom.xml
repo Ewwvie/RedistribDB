@@ -3,8 +3,8 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
          https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <groupId>com.redistribdb</groupId>
-     <artifactId>redistribdb</artifactId>  
+    <groupId>com.redistridb</groupId>
+     <artifactId>redistridb</artifactId>  
     <version>1.0-SNAPSHOT</version>
     <properties>
         <maven.compiler.release>26</maven.compiler.release>
