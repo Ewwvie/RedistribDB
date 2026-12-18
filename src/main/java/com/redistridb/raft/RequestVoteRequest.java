@@ -2,15 +2,15 @@ package com.redistridb.raft;
 
 public class RequestVoteRequest {
 
-    private final int term;
+    private final long term;
     private final int candidateId;
 
-    public RequestVoteRequest(int term, int candidateId) {
+    public RequestVoteRequest(long term, int candidateId) {
         this.term = term;
         this.candidateId = candidateId;
     }
 
-    public int getTerm() {
+    public long getTerm() {
         return term;
     }
 
