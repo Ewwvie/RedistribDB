@@ -34,4 +34,22 @@ public class RaftNode {
     public Integer getVotedFor() {
         return votedFor;
     }
+
+    public RequestVoteResponse requestVote(RequestVoteRequest request) {
+
+    if (request.getTerm() < currentTerm) {
+        return new RequestVoteResponse(currentTerm, false);
+    }
+    if (request.getTerm() > currentTerm) {
+        currentTerm = request.getTerm();
+        votedFor = null;
+        state = State.FOLLOWER;
+    }
+
+    if (votedFor == null || votedFor == request.getCandidateId()) {
+        votedFor = request.getCandidateId();
+        return new RequestVoteResponse(currentTerm, true);
+    }
+    return new RequestVoteResponse(currentTerm, false);
+}
 }
