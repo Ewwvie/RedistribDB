@@ -1,7 +1,9 @@
 package com.redistridb.raft;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+
 class RaftNodeTest {
     @Test
     void newNodeShouldStartAsFollower() {
@@ -29,5 +31,31 @@ class RaftNodeTest {
         RaftNode node = new RaftNode(3);
 
         assertEquals(3, node.getNodeId());
+    }
+
+    @Test 
+    void nodeShouldRejectOldTerm(){
+         RaftNode node = new RaftNode(1);
+
+    node.requestVote(new RequestVoteRequest(5, 2));
+
+    RequestVoteResponse response =
+            node.requestVote(new RequestVoteRequest(4, 3));
+
+    assertFalse(response.isVoteGranted());
+    assertEquals(5, response.getTerm());
+    }
+
+    @Test
+    void nodeShouldResetVoteOnHigherTerm() {
+        RaftNode node = new RaftNode(1);
+
+        node.requestVote(new RequestVoteRequest(1, 2));
+
+        RequestVoteResponse response = node.requestVote(new RequestVoteRequest(2, 3));
+
+        assertTrue(response.isVoteGranted());
+        assertEquals(2, node.getCurrentTerm());
+        assertEquals(3, node.getVotedFor());
     }
 }
