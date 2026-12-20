@@ -1,19 +1,34 @@
 package com.redistridb.raft;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
 public class RaftCluster {
-     private final List<RaftNode> nodes;
+    private final List<RaftNode> nodes;
+    private final RaftTransport transport;
 
-    public RaftCluster(List<RaftNode> nodes) {
+    public RaftCluster(List<RaftNode> nodes, RaftTransport transport) {
+
         if (nodes == null || nodes.isEmpty()) {
-            throw new IllegalArgumentException(
-                "Not enough"
-            );
+            throw new IllegalArgumentException("Not enough nodes");
         }
 
         this.nodes = new ArrayList<>(nodes);
+
+        if (transport == null) {
+
+            MemoryTransport memoryTransport = new MemoryTransport();
+
+            for (RaftNode node : this.nodes) {
+                memoryTransport.registerNode(node);
+            }
+
+            this.transport = memoryTransport;
+
+        } else {
+            this.transport = transport;
+        }
     }
 
     public boolean startElection(int candidateId) {
@@ -30,22 +45,24 @@ public class RaftCluster {
                 continue;
             }
 
-            RequestVoteRequest request =
-                new RequestVoteRequest(
+            RequestVoteRequest request = new RequestVoteRequest(
                     candidate.getCurrentTerm(),
-                    candidateId
-                );
+                    candidateId);
 
-            RequestVoteResponse response =
-                node.requestVote(request);
+            try {
+                RequestVoteResponse response = transport.requestVote(node.getNodeId(), request);
 
-            if (response.getTerm() > candidate.getCurrentTerm()) {
-                candidate.observeHigherTerm(response.getTerm());
-                return false;
-            }
+                if (response.getTerm() > candidate.getCurrentTerm()) {
+                    candidate.observeHigherTerm(response.getTerm());
+                    return false;
+                }
 
-            if (response.isVoteGranted()) {
-                votesReceived++;
+                if (response.isVoteGranted()) {
+                    votesReceived++;
+                }
+
+            } catch (IOException e) {
+                continue;
             }
         }
 
@@ -66,9 +83,8 @@ public class RaftCluster {
                 return node;
             }
         }
+
         throw new IllegalArgumentException(
-            "didnt find " + nodeId
-        );
+                "Didn't find node " + nodeId);
     }
-    
 }

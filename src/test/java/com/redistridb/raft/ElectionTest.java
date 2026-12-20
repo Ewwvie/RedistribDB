@@ -16,7 +16,7 @@ class LeaderElectionTest {
         RaftNode n3 = new RaftNode(3);
 
         RaftCluster cluster = new RaftCluster(
-                List.of(n1, n2, n3));
+                List.of(n1, n2, n3), null);
 
         boolean result = cluster.startElection(2);
 
@@ -36,7 +36,7 @@ class LeaderElectionTest {
         n3.requestVote(new RequestVoteRequest(1, 1));
 
         RaftCluster cluster = new RaftCluster(
-                List.of(n1, n2, n3));
+                List.of(n1, n2, n3), null);
 
         boolean result = cluster.startElection(2);
 
