@@ -9,6 +9,8 @@ import java.io.OutputStreamWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class Server implements AutoCloseable {
 
@@ -18,21 +20,22 @@ public class Server implements AutoCloseable {
     private ServerSocket serverSocket;
     private volatile boolean running;
 
+    private final ExecutorService executor =
+            Executors.newFixedThreadPool(10);
+
     public Server(RaftNode node, int port) {
         this.node = node;
         this.port = port;
     }
 
     public void start() throws IOException {
-
         serverSocket = new ServerSocket(port);
         running = true;
 
         while (running) {
-
             try {
                 Socket clientSocket = serverSocket.accept();
-                handleRequest(clientSocket);
+                executor.submit(() -> handleRequest(clientSocket));
 
             } catch (IOException e) {
                 if (running) {
@@ -42,16 +45,18 @@ public class Server implements AutoCloseable {
         }
     }
 
-    private void handleRequest(Socket socket) throws IOException {
+    private void handleRequest(Socket socket) {
 
         try (
             socket;
+
             BufferedReader reader = new BufferedReader(
                 new InputStreamReader(
                     socket.getInputStream(),
                     StandardCharsets.UTF_8
                 )
             );
+
             BufferedWriter writer = new BufferedWriter(
                 new OutputStreamWriter(
                     socket.getOutputStream(),
@@ -62,6 +67,10 @@ public class Server implements AutoCloseable {
 
             String message = reader.readLine();
 
+            if (message == null) {
+                return;
+            }
+
             RequestVoteRequest request =
                     Protocol.decodeRequest(message);
 
@@ -71,16 +80,20 @@ public class Server implements AutoCloseable {
             writer.write(Protocol.encodeResponse(response));
             writer.newLine();
             writer.flush();
+
+        } catch (IOException | IllegalArgumentException e) {
+            System.err.println("Failed to handle TCP request: " + e.getMessage());
         }
     }
 
     @Override
     public void close() throws IOException {
-
         running = false;
 
         if (serverSocket != null) {
             serverSocket.close();
         }
+
+        executor.shutdownNow();
     }
 }
